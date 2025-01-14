@@ -1,0 +1,33 @@
+{
+  "name": "ts-git-archaeology-cli",
+  "version": "0.4.0",
+  "description": "Zero-dependency TypeScript 5.8 CLI for git repository archaeology: churn hotspots, co-change coupling graphs, directory bus-factor, and activity heatmaps.",
+  "type": "module",
+  "bin": {
+    "git-archaeology": "./dist/src/cli.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test dist/tests/*.test.js",
+    "clean": "rm -rf dist"
+  },
+  "keywords": [
+    "git",
+    "archaeology",
+    "churn",
+    "bus-factor",
+    "coupling",
+    "cli",
+    "typescript"
+  ],
+  "author": "Piotr Szewczyk <pszewczykpl@gmail.com>",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "5.8.3"
+  }
+}
