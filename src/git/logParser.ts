@@ -9,6 +9,22 @@ export interface GitLogOptions {
   readonly since?: string;
 }
 
+export function normalizeGitPath(rawPath: string): string {
+  const trimmed = rawPath.trim().replace(/^"(.*)"$/, "$1");
+  const braceRename = /^(.*)\{[^}]* => ([^}]*)\}(.*)$/.exec(trimmed);
+  if (braceRename) {
+    const prefix = braceRename[1] ?? "";
+    const nextPart = braceRename[2] ?? "";
+    const suffix = braceRename[3] ?? "";
+    return `${prefix}${nextPart}${suffix}`.replace(/\/+/g, "/");
+  }
+  const simpleRename = /^.+ => (.+)$/.exec(trimmed);
+  if (simpleRename && simpleRename[1]) {
+    return simpleRename[1].trim();
+  }
+  return trimmed;
+}
+
 export function buildGitLogArgs(since?: string): string[] {
   const format = [
     COMMIT_RECORD_PREFIX,
@@ -66,20 +82,23 @@ export function parseGitLogOutput(raw: string): GitCommit[] {
       continue;
     }
 
-    const match = /^(\d+)\t(\d+)\t(.+)$/.exec(line);
+    const match = /^(\d+|-)\t(\d+|-)\t(.+)$/.exec(line);
     if (!match) {
       continue;
     }
 
-    const insertions = Number.parseInt(match[1] ?? "0", 10);
-    const deletions = Number.parseInt(match[2] ?? "0", 10);
-    const filePath = (match[3] ?? "").trim();
+    const insRaw = match[1] ?? "0";
+    const delRaw = match[2] ?? "0";
+    const isBinary = insRaw === "-" || delRaw === "-";
+    const insertions = isBinary ? 0 : Number.parseInt(insRaw, 10);
+    const deletions = isBinary ? 0 : Number.parseInt(delRaw, 10);
+    const filePath = normalizeGitPath(match[3] ?? "");
     if (filePath.length > 0) {
       current.files.push({
         path: filePath,
         insertions,
         deletions,
-        isBinary: false,
+        isBinary,
       });
     }
   }
