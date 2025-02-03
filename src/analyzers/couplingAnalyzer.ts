@@ -2,6 +2,7 @@ import type { CouplingEdge, GitCommit } from "../types.js";
 
 export interface CouplingOptions {
   readonly minSharedCommits?: number;
+  readonly maxFilesPerCommit?: number;
   readonly top?: number;
 }
 
@@ -10,11 +11,18 @@ export function analyzeCoupling(
   options: CouplingOptions = {},
 ): CouplingEdge[] {
   const minShared = options.minSharedCommits ?? 2;
+  const maxFilesPerCommit = options.maxFilesPerCommit ?? 40;
   const fileCommitCounts = new Map<string, number>();
   const pairCounts = new Map<string, number>();
+  let consideredCommits = 0;
 
   for (const commit of commits) {
     const uniqueFiles = [...new Set(commit.files.map((f) => f.path))].sort();
+    if (uniqueFiles.length === 0 || uniqueFiles.length > maxFilesPerCommit) {
+      continue;
+    }
+
+    consideredCommits += 1;
     for (const file of uniqueFiles) {
       fileCommitCounts.set(file, (fileCommitCounts.get(file) ?? 0) + 1);
     }
@@ -29,7 +37,7 @@ export function analyzeCoupling(
     }
   }
 
-  const totalCommits = Math.max(1, commits.length);
+  const totalCommits = Math.max(1, consideredCommits);
   const edges: CouplingEdge[] = [];
 
   for (const [key, sharedCommits] of pairCounts.entries()) {

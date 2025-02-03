@@ -30,3 +30,18 @@ test("analyzeCoupling computes shared commits, support, and confidence", () => {
   assert.equal(edges[0]?.confidence, 1);
   assert.equal(edges[0]?.support, 0.75);
 });
+
+test("analyzeCoupling ignores bulk formatting commits exceeding maxFilesPerCommit", () => {
+  const bulkFiles = Array.from({ length: 10 }, (_, idx) => `src/f${idx}.ts`);
+  const commits = [
+    mkCommit("bulk-1", bulkFiles),
+    mkCommit("bulk-2", bulkFiles),
+    mkCommit("normal-1", ["src/a.ts", "src/b.ts"]),
+    mkCommit("normal-2", ["src/a.ts", "src/b.ts"]),
+  ];
+
+  const edges = analyzeCoupling(commits, { minSharedCommits: 2, maxFilesPerCommit: 5 });
+  assert.equal(edges.length, 1);
+  assert.equal(edges[0]?.fileA, "src/a.ts");
+  assert.equal(edges[0]?.fileB, "src/b.ts");
+});
