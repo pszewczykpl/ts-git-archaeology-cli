@@ -10,7 +10,7 @@ export interface GitLogOptions {
 }
 
 export function normalizeGitPath(rawPath: string): string {
-  const trimmed = rawPath.trim().replace(/^"(.*)"$/, "$1");
+  const trimmed = rawPath.trim().replace(/^"(.*)"$/, "$1").replace(/\\/g, "/");
   const braceRename = /^(.*)\{[^}]* => ([^}]*)\}(.*)$/.exec(trimmed);
   if (braceRename) {
     const prefix = braceRename[1] ?? "";
@@ -112,10 +112,22 @@ export function parseGitLogOutput(raw: string): GitCommit[] {
 
 export function readGitLog(options: GitLogOptions): GitCommit[] {
   const args = buildGitLogArgs(options.since);
-  const output = execFileSync("git", args, {
-    cwd: options.repoPath,
-    encoding: "utf8",
-    maxBuffer: 64 * 1024 * 1024,
-  });
-  return parseGitLogOutput(output);
+  try {
+    const output = execFileSync("git", args, {
+      cwd: options.repoPath,
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    return parseGitLogOutput(output);
+  } catch (error) {
+    const stderr =
+      error && typeof error === "object" && "stderr" in error
+        ? String((error as { stderr: unknown }).stderr)
+        : "";
+    if (/does not have any commits yet/i.test(stderr)) {
+      return [];
+    }
+    throw new Error(`Failed to read git log in ${options.repoPath}: ${stderr.trim() || String(error)}`);
+  }
 }
