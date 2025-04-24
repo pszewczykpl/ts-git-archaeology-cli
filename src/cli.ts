@@ -11,6 +11,8 @@ export interface CliArgs {
   readonly help: boolean;
 }
 
+const MAX_TOP = 1000;
+
 export function parseCliArgs(argv: readonly string[]): CliArgs {
   let repoPath = process.cwd();
   let since: string | undefined;
@@ -25,13 +27,16 @@ export function parseCliArgs(argv: readonly string[]): CliArgs {
     } else if (arg === "--repo" && argv[i + 1]) {
       repoPath = resolve(argv[++i]!);
     } else if (arg === "--since" && argv[i + 1]) {
-      since = argv[++i]!;
+      const candidate = argv[++i]!.trim();
+      if (candidate.length > 0) {
+        since = candidate;
+      }
     } else if (arg === "--top" && argv[i + 1]) {
       const parsed = Number.parseInt(argv[++i]!, 10);
       if (Number.isNaN(parsed) || parsed < 1) {
         throw new Error("--top must be a positive integer");
       }
-      top = parsed;
+      top = Math.min(parsed, MAX_TOP);
     } else if (arg === "--format" && argv[i + 1]) {
       const next = argv[++i]!;
       if (next !== "markdown" && next !== "json") {
@@ -59,7 +64,7 @@ export function usageText(): string {
     "Options:",
     "  --repo <path>           Path to git repository (default: current directory)",
     "  --since <date>          Git --since filter (e.g. '2025-01-01' or '90 days ago')",
-    "  --top <n>               Number of rows per section (default: 10)",
+    "  --top <n>               Number of rows per section (default: 10, max: 1000)",
     "  --format markdown|json  Output format (default: markdown)",
     "  -h, --help              Show this help message",
   ].join("\n");
